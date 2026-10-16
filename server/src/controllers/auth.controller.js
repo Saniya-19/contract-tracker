@@ -1,6 +1,9 @@
 import { User } from '../models/User.js';
+import { Contract } from '../models/Contract.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import ACTION from '../utils/activityActions.js';
+import { notifyUsers } from '../services/notificationService.js';
 import {
   generateAccessToken,
   generateRefreshToken,
@@ -34,6 +37,33 @@ export const register = asyncHandler(async (req, res) => {
 
   user.refreshTokenHash = hashToken(refreshToken);
   await user.save();
+
+  // Phase 6: Link existing client on registration.
+  // Find contracts where clientEmail equals the new user's email and client is null (excluding drafts),
+  // set their client field to the new user, and create a notification for each one in 'pending' status.
+  if (user.role === 'client') {
+    const matchingContracts = await Contract.find({
+      clientEmail: user.email.toLowerCase(),
+      client: null,
+      status: { $ne: 'draft' },
+    }).populate('freelancer', 'name');
+
+    for (const contract of matchingContracts) {
+      contract.client = user._id;
+      await contract.save();
+
+      if (contract.status === 'pending') {
+        const freelancerName = contract.freelancer?.name || 'A freelancer';
+        await notifyUsers({
+          userIds: [user._id],
+          type: ACTION.CONTRACT_SENT,
+          message: `${freelancerName} invited you to a contract`,
+          contract: contract._id,
+          link: `/contracts/${contract._id}`,
+        });
+      }
+    }
+  }
 
   setRefreshCookie(res, refreshToken);
 

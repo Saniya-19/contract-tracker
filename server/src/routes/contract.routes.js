@@ -21,14 +21,16 @@ import {
   listContractsQuerySchema,
 } from '../validators/contract.validators.js';
 import milestoneRoutes from './milestone.routes.js';
+import activityRoutes from './activity.routes.js';
 
 const router = Router();
 
 // Protect all contract endpoints with JWT authentication
 router.use(authenticate);
 
-// Forward nested milestone routes
+// Forward nested routes
 router.use('/:id/milestones', milestoneRoutes);
+router.use('/:id/activity', activityRoutes);
 
 // Contract CRUD routes
 router.post('/', authorizeRoles('freelancer'), validate(createContractSchema), createContract);

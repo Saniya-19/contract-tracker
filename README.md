@@ -16,14 +16,14 @@ Contract Tracker is a full-stack MERN platform enabling freelancers and clients 
 contract-tracker/
 ├── server/
 │   ├── src/
-│   │   ├── config/        (db.js, env.js)
-│   │   ├── controllers/   (auth.controller.js, contract.controller.js, milestone.controller.js)
-│   │   ├── middleware/    (authenticate.js, authorizeRoles.js, errorHandler.js, loadContract.js, loadMilestone.js, notFound.js, validate.js)
-│   │   ├── models/        (Contract.js, Milestone.js, User.js)
-│   │   ├── routes/        (index.js, health.routes.js, auth.routes.js, contract.routes.js, milestone.routes.js)
-│   │   ├── services/      (contractCompletion.js)
-│   │   ├── utils/         (ApiError.js, asyncHandler.js, contractStateMachine.js, milestoneStateMachine.js, tokens.js)
-│   │   ├── validators/    (auth.validators.js, contract.validators.js, milestone.validators.js)
+│   │   ├── config/        (cloudinary.js, db.js, env.js)
+│   │   ├── controllers/   (activity.controller.js, auth.controller.js, contract.controller.js, dashboard.controller.js, milestone.controller.js, notification.controller.js, submission.controller.js)
+│   │   ├── middleware/    (authenticate.js, authorizeRoles.js, errorHandler.js, loadContract.js, loadMilestone.js, notFound.js, upload.js, validate.js)
+│   │   ├── models/        (ActivityLog.js, Contract.js, Milestone.js, Notification.js, Submission.js, User.js)
+│   │   ├── routes/        (index.js, activity.routes.js, auth.routes.js, contract.routes.js, dashboard.routes.js, health.routes.js, milestone.routes.js, notification.routes.js, submission.routes.js)
+│   │   ├── services/      (activityService.js, contractCompletion.js, eventService.js, notificationService.js, storage.js)
+│   │   ├── utils/         (activityActions.js, ApiError.js, asyncHandler.js, contractStateMachine.js, milestoneStateMachine.js, tokens.js)
+│   │   ├── validators/    (auth.validators.js, contract.validators.js, milestone.validators.js, submission.validators.js)
 │   │   ├── app.js
 │   │   └── server.js
 │   ├── .env.example
@@ -1169,3 +1169,262 @@ Allowed only while the milestone is `in_progress` and only for submissions belon
   - `403`: Not the uploader.
   - `404`: Submission not found.
   - `409`: Milestone not in `in_progress` status, or submission belongs to a previous revision round.
+
+---
+
+## Activity Log API Reference
+
+All activity log endpoints are mounted under `/api/contracts/:id/activity`.
+Access is protected by `authenticate` and `loadContract` middleware. Only participants of the contract can view its activity; unrelated users receive `404 Not Found`.
+
+The activity log is **append-only**. Documents cannot be updated or deleted; schema-level hooks explicitly intercept and block `updateOne`, `findOneAndUpdate`, `deleteOne`, and `findOneAndDelete`.
+
+### 1. Get Contract Activity Log
+
+- **Method**: `GET`
+- **URL**: `/api/contracts/:id/activity`
+- **Query Parameters**:
+  - `milestone` *(optional)*: Filter activity logs to a specific milestone ObjectId.
+  - `page` *(optional, default 1)*: Page number.
+  - `limit` *(optional, default 20, max 100)*: Items per page.
+- **Sorting**: Newest first (`createdAt: -1`).
+- **Populated Fields**: `actor` name and role only.
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6ad2128fb3ccc1f77dfb468b",
+      "contract": "6ad21251b3ccc1f77dfb45dc",
+      "milestone": "6ad2125ab3ccc1f77dfb45ec",
+      "actor": {
+        "_id": "6ad2124cb3ccc1f77dfb45d3",
+        "name": "Client Acme Corp",
+        "role": "client"
+      },
+      "actorRole": "client",
+      "action": "MILESTONE_PAID",
+      "message": "Client Acme Corp marked milestone \"Frontend & Deployment\" as paid",
+      "meta": null,
+      "createdAt": "2026-10-16T12:03:27.183Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 14,
+    "pages": 1
+  }
+}
+```
+
+---
+
+## Notifications API Reference
+
+All notification endpoints are mounted under `/api/notifications`.
+Protected by JWT authentication (`authenticate`). Users can only view, mutate, or delete their own notifications; attempting to access another user's notification returns `404 Not Found`.
+
+### 1. List Notifications
+
+- **Method**: `GET`
+- **URL**: `/api/notifications`
+- **Query Parameters**:
+  - `unread` *(optional)*: `'true'` for unread only, `'false'` for read only. Omit for all.
+  - `page` *(optional, default 1)*: Page number.
+  - `limit` *(optional, default 20, max 100)*: Items per page.
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6ad2126ab3ccc1f77dfb4635",
+      "user": "6ad2124cb3ccc1f77dfb45d3",
+      "type": "MILESTONE_SUBMITTED",
+      "message": "Milestone \"Design & Backend\" was submitted for your approval",
+      "contract": "6ad21251b3ccc1f77dfb45dc",
+      "milestone": "6ad21255b3ccc1f77dfb45e4",
+      "link": "/contracts/6ad21251b3ccc1f77dfb45dc",
+      "read": false,
+      "readAt": null,
+      "createdAt": "2026-10-16T12:02:45.120Z",
+      "updatedAt": "2026-10-16T12:02:45.120Z"
+    }
+  ],
+  "unreadCount": 1,
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "pages": 1
+  }
+}
+```
+
+### 2. Get Unread Count
+
+- **Method**: `GET`
+- **URL**: `/api/notifications/unread-count`
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "unreadCount": 3
+  }
+}
+```
+
+### 3. Mark Notification as Read
+
+- **Method**: `PATCH`
+- **URL**: `/api/notifications/:id/read`
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "6ad2126ab3ccc1f77dfb4635",
+    "read": true,
+    "readAt": "2026-10-16T12:03:00.000Z"
+  }
+}
+```
+
+### 4. Mark All Notifications as Read
+
+- **Method**: `POST`
+- **URL**: `/api/notifications/read-all`
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "All notifications marked as read"
+}
+```
+
+### 5. Delete Notification
+
+- **Method**: `DELETE`
+- **URL**: `/api/notifications/:id`
+
+#### Success Response (`200 OK`):
+```json
+{
+  "success": true,
+  "message": "Notification deleted successfully"
+}
+```
+
+---
+
+## Dashboard API Reference
+
+Mounted under `/api/dashboard/stats`, behind JWT `authenticate`.
+Computes real-time aggregation metrics tailored specifically to the user's role. All monetary values are strictly numbers rounded to two decimal places (default 0, never `null`).
+
+### 1. Get Dashboard Stats
+
+- **Method**: `GET`
+- **URL**: `/api/dashboard/stats`
+
+#### Freelancer Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "role": "freelancer",
+    "contractCounts": {
+      "draft": 2,
+      "pending": 1,
+      "active": 3,
+      "completed": 4,
+      "rejected": 0,
+      "cancelled": 1
+    },
+    "totalContractValue": 15000,
+    "earned": 9500,
+    "awaitingPayment": 2000,
+    "inProgressValue": 3500,
+    "upcomingDeadlines": [
+      {
+        "_id": "...",
+        "title": "API Integration",
+        "dueDate": "2026-10-25T00:00:00.000Z",
+        "amount": 2500,
+        "status": "in_progress",
+        "order": 2,
+        "contract": "...",
+        "contractTitle": "Fintech Platform"
+      }
+    ],
+    "overdueCount": 0,
+    "recentActivity": [ ... ]
+  }
+}
+```
+
+#### Client Response (`200 OK`):
+```json
+{
+  "success": true,
+  "data": {
+    "role": "client",
+    "contractCounts": {
+      "pending": 1,
+      "active": 2,
+      "completed": 3,
+      "rejected": 0,
+      "cancelled": 0
+    },
+    "totalPayable": 4500,
+    "paid": 8000,
+    "pendingApprovals": [
+      {
+        "_id": "...",
+        "title": "Frontend UI",
+        "amount": 2000,
+        "status": "submitted",
+        "submittedAt": "2026-10-16T10:00:00.000Z",
+        "contract": "...",
+        "contractTitle": "Mobile App Redesign"
+      }
+    ],
+    "upcomingDeadlines": [ ... ],
+    "overdueCount": 0,
+    "recentActivity": [ ... ]
+  }
+}
+```
+
+---
+
+## Event-to-Notification Matrix
+
+| Action Constant | Lifecycle Trigger | Actor & Role | Activity Log Written | Notification Recipient | Notification Message & Meta |
+| --- | --- | --- | :---: | :---: | --- |
+| `CONTRACT_CREATED` | Freelancer creates contract | Freelancer | Yes | None | `${actor.name} created contract "${contract.title}"` |
+| `CONTRACT_UPDATED` | Freelancer edits draft | Freelancer | Yes | None | `${actor.name} updated contract "${contract.title}"` |
+| `CONTRACT_SENT` | Freelancer sends contract | Freelancer | Yes | **Client** | `${actor.name} sent contract "${contract.title}" to client` |
+| `CONTRACT_ACCEPTED` | Client accepts contract | Client | Yes | **Freelancer** | `${actor.name} accepted contract "${contract.title}"` |
+| `CONTRACT_REJECTED` | Client rejects contract | Client | Yes | **Freelancer** | `${actor.name} rejected contract "${contract.title}"` *(meta: reason)* |
+| `CONTRACT_CANCELLED` | Freelancer cancels contract | Freelancer | Yes | **Other Party** | `${actor.name} cancelled contract "${contract.title}"` |
+| `CONTRACT_COMPLETED` | Last milestone marked paid | Client as `system` | Yes | **Both** | `Contract "${contract.title}" was completed` |
+| `MILESTONE_ADDED` | Freelancer adds milestone | Freelancer | Yes | None | `${actor.name} added milestone "${milestone.title}"` |
+| `MILESTONE_UPDATED` | Freelancer updates milestone | Freelancer | Yes | None | `${actor.name} updated milestone "${milestone.title}"` |
+| `MILESTONE_DELETED` | Freelancer deletes milestone | Freelancer | Yes | None | `${actor.name} deleted milestone "${milestone.title}"` |
+| `MILESTONES_REORDERED` | Freelancer reorders sequence | Freelancer | Yes | None | `${actor.name} reordered milestones` |
+| `MILESTONE_STARTED` | Freelancer starts work | Freelancer | Yes | None | `${actor.name} started milestone "${milestone.title}"` |
+| `MILESTONE_SUBMITTED` | Freelancer submits deliverable | Freelancer | Yes | **Client** | `Milestone "${milestone.title}" was submitted for your approval` |
+| `MILESTONE_APPROVED` | Client approves milestone | Client | Yes | **Freelancer** | `${actor.name} approved milestone "${milestone.title}"` |
+| `MILESTONE_REVISION_REQUESTED` | Client requests revisions | Client | Yes | **Freelancer** | `${actor.name} requested revision for milestone "${milestone.title}"` *(meta: notes)* |
+| `MILESTONE_PAID` | Client marks milestone paid | Client | Yes | **Freelancer** | `${actor.name} marked milestone "${milestone.title}" as paid` |
+| `SUBMISSION_ADDED` | Freelancer adds link or file | Freelancer | Yes | None | `${actor.name} added a submission to milestone "${milestone.title}"` |
+| `SUBMISSION_DELETED` | Freelancer removes submission | Freelancer | Yes | None | `${actor.name} removed a submission from milestone "${milestone.title}"` |

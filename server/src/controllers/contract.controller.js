@@ -5,6 +5,8 @@ import { Milestone } from '../models/Milestone.js';
 import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import { assertTransition } from '../utils/contractStateMachine.js';
+import ACTION from '../utils/activityActions.js';
+import { recordEvent } from '../services/eventService.js';
 
 /**
  * Create a new contract (Freelancer only)
@@ -26,6 +28,14 @@ export const createContract = asyncHandler(async (req, res) => {
     freelancer: req.user._id,
     client: clientId,
     status: 'draft',
+  });
+
+  await recordEvent({
+    action: ACTION.CONTRACT_CREATED,
+    contractDoc: contract,
+    actor: req.user,
+    message: `${req.user.name} created contract "${contract.title}"`,
+    notify: { to: 'none' },
   });
 
   res.status(201).json({
@@ -205,6 +215,14 @@ export const updateContract = asyncHandler(async (req, res) => {
   Object.assign(req.contract, req.body);
   await req.contract.save();
 
+  await recordEvent({
+    action: ACTION.CONTRACT_UPDATED,
+    contractDoc: req.contract,
+    actor: req.user,
+    message: `${req.user.name} updated contract "${req.contract.title}"`,
+    notify: { to: 'none' },
+  });
+
   res.status(200).json({
     success: true,
     data: req.contract,
@@ -263,12 +281,28 @@ export const sendContract = asyncHandler(async (req, res) => {
     );
   }
 
-  // TODO Phase 9: send email notification to client
-  // TODO Phase 6: write activity log
+  // If client registered while contract was in draft, ensure client reference is populated
+  if (!req.contract.client && req.contract.clientEmail) {
+    const clientUser = await User.findOne({
+      email: req.contract.clientEmail.toLowerCase(),
+      role: 'client',
+    });
+    if (clientUser) {
+      req.contract.client = clientUser._id;
+    }
+  }
 
   req.contract.status = 'pending';
   req.contract.sentAt = new Date();
   await req.contract.save();
+
+  await recordEvent({
+    action: ACTION.CONTRACT_SENT,
+    contractDoc: req.contract,
+    actor: req.user,
+    message: `${req.user.name} sent contract "${req.contract.title}" to client`,
+    notify: { to: 'client' },
+  });
 
   res.status(200).json({
     success: true,
@@ -293,12 +327,18 @@ export const acceptContract = asyncHandler(async (req, res) => {
 
   assertTransition(req.contract.status, 'active');
 
-  // TODO Phase 6: write activity log
-
   req.contract.status = 'active';
   req.contract.client = req.user._id;
   req.contract.acceptedAt = new Date();
   await req.contract.save();
+
+  await recordEvent({
+    action: ACTION.CONTRACT_ACCEPTED,
+    contractDoc: req.contract,
+    actor: req.user,
+    message: `${req.user.name} accepted contract "${req.contract.title}"`,
+    notify: { to: 'freelancer' },
+  });
 
   res.status(200).json({
     success: true,
@@ -323,12 +363,19 @@ export const rejectContract = asyncHandler(async (req, res) => {
 
   assertTransition(req.contract.status, 'rejected');
 
-  // TODO Phase 6: write activity log
-
   req.contract.status = 'rejected';
   req.contract.rejectionReason = req.body?.rejectionReason || null;
   req.contract.rejectedAt = new Date();
   await req.contract.save();
+
+  await recordEvent({
+    action: ACTION.CONTRACT_REJECTED,
+    contractDoc: req.contract,
+    actor: req.user,
+    message: `${req.user.name} rejected contract "${req.contract.title}"`,
+    meta: { reason: req.contract.rejectionReason },
+    notify: { to: 'freelancer' },
+  });
 
   res.status(200).json({
     success: true,
@@ -348,11 +395,17 @@ export const cancelContract = asyncHandler(async (req, res) => {
 
   assertTransition(req.contract.status, 'cancelled');
 
-  // TODO Phase 6: write activity log
-
   req.contract.status = 'cancelled';
   req.contract.cancelledAt = new Date();
   await req.contract.save();
+
+  await recordEvent({
+    action: ACTION.CONTRACT_CANCELLED,
+    contractDoc: req.contract,
+    actor: req.user,
+    message: `${req.user.name} cancelled contract "${req.contract.title}"`,
+    notify: { to: 'other' },
+  });
 
   res.status(200).json({
     success: true,

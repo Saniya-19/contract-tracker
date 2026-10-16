@@ -6,6 +6,8 @@ import { Milestone } from '../models/Milestone.js';
 import { cloudinaryConfigured } from '../config/cloudinary.js';
 import { uploadBuffer, deleteFile } from '../services/storage.js';
 import { addSubmissionSchema } from '../validators/submission.validators.js';
+import ACTION from '../utils/activityActions.js';
+import { recordEvent } from '../services/eventService.js';
 
 /** Maximum submissions per revision round */
 const MAX_SUBMISSIONS_PER_ROUND = 10;
@@ -104,6 +106,20 @@ export const addSubmission = asyncHandler(async (req, res) => {
 
   const submission = await Submission.create(submissionData);
 
+  await recordEvent({
+    action: ACTION.SUBMISSION_ADDED,
+    contractDoc: req.contract,
+    milestoneDoc: req.milestone,
+    actor: req.user,
+    message: `${req.user.name} added a ${submission.type} submission to milestone "${req.milestone.title}"`,
+    meta: {
+      submissionId: submission._id,
+      type: submission.type,
+      revisionRound,
+    },
+    notify: { to: 'none' },
+  });
+
   res.status(201).json({
     success: true,
     data: submission,
@@ -180,7 +196,22 @@ export const deleteSubmission = asyncHandler(async (req, res) => {
     await deleteFile(submission.publicId, submission.resourceType || 'auto');
   }
 
+  const deletedType = submission.type;
   await submission.deleteOne();
+
+  await recordEvent({
+    action: ACTION.SUBMISSION_DELETED,
+    contractDoc: req.contract,
+    milestoneDoc: req.milestone,
+    actor: req.user,
+    message: `${req.user.name} removed a submission from milestone "${req.milestone.title}"`,
+    meta: {
+      submissionId,
+      type: deletedType,
+      revisionRound,
+    },
+    notify: { to: 'none' },
+  });
 
   res.status(200).json({
     success: true,
