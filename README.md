@@ -4,16 +4,43 @@ Contract Tracker is a full-stack MERN platform enabling freelancers and clients 
 
 ## Tech Stack
 
+### Backend (`/server`)
 - **Runtime**: Node.js (ES Modules)
 - **Framework**: Express.js
 - **Database**: MongoDB (Mongoose ORM)
 - **Security & Utilities**: `helmet`, `cors`, `morgan`, `express-rate-limit`, `cookie-parser`, `zod`, `jsonwebtoken`, `bcryptjs`, `dotenv`
 - **Development Tools**: `nodemon`
 
+### Frontend (`/client`)
+- **Framework**: React (JavaScript) + Vite
+- **Styling**: Tailwind CSS (`@tailwindcss/vite`)
+- **Routing & State**: `react-router-dom`, `@tanstack/react-query`, `axios`
+- **Forms & Validation**: `react-hook-form`, `zod`, `@hookform/resolvers`
+- **UI & Feedback**: `lucide-react`, `react-hot-toast`
+
 ## Folder Structure
 
 ```text
 contract-tracker/
+├── client/
+│   ├── src/
+│   │   ├── api/               (axios.js, auth.api.js, notifications.api.js)
+│   │   ├── components/
+│   │   │   ├── common/        (Logo.jsx, StatusBadge.jsx)
+│   │   │   ├── layout/        (AppLayout.jsx, Navbar.jsx, NotificationBell.jsx, ProtectedRoute.jsx, RoleRoute.jsx)
+│   │   │   └── ui/            (Badge.jsx, Button.jsx, Card.jsx, EmptyState.jsx, Input.jsx, Modal.jsx, PageHeader.jsx, Select.jsx, Spinner.jsx)
+│   │   ├── context/           (AuthContext.jsx)
+│   │   ├── hooks/             (useAuth.js, useNotifications.js)
+│   │   ├── pages/             (Dashboard.jsx, Landing.jsx, Login.jsx, NotFound.jsx, Register.jsx)
+│   │   ├── utils/             (constants.js, formatters.js)
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
 ├── server/
 │   ├── src/
 │   │   ├── config/        (cloudinary.js, db.js, env.js)
@@ -30,6 +57,7 @@ contract-tracker/
 │   ├── .env
 │   └── package.json
 ├── .gitignore
+├── package.json
 └── README.md
 ```
 
@@ -37,22 +65,23 @@ contract-tracker/
 
 ### 1. Install Dependencies
 
-Navigate into the `server` directory and install dependencies:
+From the repository root, install dependencies for the root workspace, server, and client in one command:
 
 ```bash
-cd server
-npm install
+npm run install:all
 ```
+
+*(Or install individually inside `server/` and `client/` with `npm install`.)*
 
 ### 2. Environment Configuration
 
-Copy `.env.example` to `.env` if not already present, and configure your environment variables:
+Copy `server/.env.example` to `server/.env` if not already present, and configure your environment variables:
 
 ```bash
-cp .env.example .env
+cp server/.env.example server/.env
 ```
 
-Ensure variables are set:
+Ensure server variables are set:
 
 ```env
 PORT=5000
@@ -64,21 +93,41 @@ JWT_ACCESS_EXPIRES_IN=15m   # optional – defaults to 15m; set to e.g. 4h for l
 CLIENT_URL=http://localhost:5173
 ```
 
-### 3. Run Application
+Optionally copy `client/.env.example` to `client/.env` if you need to override the API base URL (by default the client uses `/api`, which Vite proxies to `http://localhost:5000` so `httpOnly` refresh cookies work as same-origin in development):
 
-Start the development server with hot-reloading:
+```env
+VITE_API_URL=/api
+```
+
+### 3. Run Both Apps Together
+
+Start both the Express API (`http://localhost:5000`) and the React client (`http://localhost:5173`) from the repository root:
 
 ```bash
 npm run dev
 ```
 
-Or run in production mode:
+You can also run each app individually from the root:
+
+```bash
+npm run dev:server   # Runs server only
+npm run dev:client   # Runs client only
+```
+
+Or run the server in production mode from `server/`:
 
 ```bash
 npm start
 ```
 
-### 4. Health Check
+### 4. Client Lint & Build
+
+```bash
+npm --prefix client run lint
+npm --prefix client run build
+```
+
+### 5. Health Check
 
 Verify the API server is operational:
 `GET http://localhost:5000/api/health`
