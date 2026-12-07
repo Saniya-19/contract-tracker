@@ -208,7 +208,7 @@ export const deleteSubmission = asyncHandler(async (req, res) => {
     meta: {
       submissionId,
       type: deletedType,
-      revisionRound,
+      revisionRound: currentRound,
     },
     notify: { to: 'none' },
   });
