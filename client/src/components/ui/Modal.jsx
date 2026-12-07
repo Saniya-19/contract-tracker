@@ -1,21 +1,36 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export function Modal({ isOpen, onClose, title, description, children, maxWidth = 'max-w-lg' }) {
   const titleId = useId();
+  const dialogRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!isOpen) return;
 
+    previousFocusRef.current = document.activeElement;
+    dialogRef.current?.focus();
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current?.();
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -33,8 +48,10 @@ export function Modal({ isOpen, onClose, title, description, children, maxWidth 
       />
 
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={[
-          'relative z-10 w-full rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl',
+          'relative z-10 w-full rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl focus:outline-none',
           maxWidth,
         ].join(' ')}
       >

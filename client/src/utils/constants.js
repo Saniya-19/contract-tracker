@@ -73,3 +73,53 @@ export const ROLE_LABELS = {
   freelancer: 'Freelancer',
   client: 'Client',
 };
+
+export const ALLOWED_SUBMISSION_EXTENSIONS = [
+  '.pdf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.zip',
+  '.doc',
+  '.docx',
+  '.txt',
+  '.md',
+];
+
+export const ALLOWED_SUBMISSION_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+  'text/markdown',
+  'text/x-markdown',
+]);
+
+export const MAX_SUBMISSION_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+
+export const ACTIVITY_ACTION_STYLES = {
+  CONTRACT_CREATED: { tone: 'slate', category: 'contract_create' },
+  CONTRACT_UPDATED: { tone: 'slate', category: 'edit' },
+  CONTRACT_SENT: { tone: 'amber', category: 'send' },
+  CONTRACT_ACCEPTED: { tone: 'indigo', category: 'approve' },
+  CONTRACT_REJECTED: { tone: 'rose', category: 'reject' },
+  CONTRACT_CANCELLED: { tone: 'zinc', category: 'cancel' },
+  CONTRACT_COMPLETED: { tone: 'emerald', category: 'complete' },
+  MILESTONE_ADDED: { tone: 'slate', category: 'milestone_add' },
+  MILESTONE_UPDATED: { tone: 'slate', category: 'edit' },
+  MILESTONE_DELETED: { tone: 'rose', category: 'delete' },
+  MILESTONES_REORDERED: { tone: 'slate', category: 'reorder' },
+  MILESTONE_STARTED: { tone: 'blue', category: 'start' },
+  MILESTONE_SUBMITTED: { tone: 'amber', category: 'submit' },
+  MILESTONE_APPROVED: { tone: 'teal', category: 'approve' },
+  MILESTONE_REVISION_REQUESTED: { tone: 'orange', category: 'revision' },
+  MILESTONE_PAID: { tone: 'emerald', category: 'paid' },
+  SUBMISSION_ADDED: { tone: 'indigo', category: 'upload' },
+  SUBMISSION_DELETED: { tone: 'rose', category: 'delete' },
+};

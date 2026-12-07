@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import {
+  ChevronDown,
+  FilePlus2,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { ROLE_LABELS } from '../../utils/constants';
 import Logo from '../common/Logo';
@@ -46,6 +54,7 @@ export function Navbar() {
     ].join(' ');
 
   const roleLabel = ROLE_LABELS[user?.role] || user?.role;
+  const isFreelancer = user?.role === 'freelancer';
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
@@ -63,7 +72,16 @@ export function Navbar() {
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </NavLink>
-            {/* Phase 8 navigation links (Contracts, New Contract) will be added here */}
+            <NavLink to="/contracts" end className={navLinkClass}>
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Contracts
+            </NavLink>
+            {isFreelancer && (
+              <NavLink to="/contracts/new" className={navLinkClass}>
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                New contract
+              </NavLink>
+            )}
           </nav>
         </div>
 
@@ -164,7 +182,25 @@ export function Navbar() {
               <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               Dashboard
             </NavLink>
-            {/* Phase 8 mobile navigation links will be added here */}
+            <NavLink
+              to="/contracts"
+              end
+              className={navLinkClass}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Contracts
+            </NavLink>
+            {isFreelancer && (
+              <NavLink
+                to="/contracts/new"
+                className={navLinkClass}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                New contract
+              </NavLink>
+            )}
           </nav>
 
           <div className="mt-3 border-t border-slate-100 pt-3">
