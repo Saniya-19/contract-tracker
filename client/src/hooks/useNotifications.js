@@ -8,6 +8,7 @@ export const NOTIFICATION_KEYS = {
   all: ['notifications'],
   unreadCount: ['notifications', 'unread-count'],
   recent: ['notifications', 'recent'],
+  list: (params) => ['notifications', 'list', params],
 };
 
 export function useUnreadNotificationCount() {
@@ -32,6 +33,16 @@ export function useRecentNotifications(enabled = true) {
   });
 }
 
+export function useNotificationsList(params = {}) {
+  const { isAuthenticated } = useAuth();
+
+  return useQuery({
+    queryKey: NOTIFICATION_KEYS.list(params),
+    queryFn: () => notificationsApi.list(params),
+    enabled: isAuthenticated,
+  });
+}
+
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
 
@@ -53,9 +64,25 @@ export function useMarkAllNotificationsRead() {
     mutationFn: () => notificationsApi.markAllAsRead(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
+      toast.success('All notifications marked as read');
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'Could not mark all notifications as read'));
+    },
+  });
+}
+
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id) => notificationsApi.remove(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
+      toast.success('Notification deleted');
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'Could not delete notification'));
     },
   });
 }

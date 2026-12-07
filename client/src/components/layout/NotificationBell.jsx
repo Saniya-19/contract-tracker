@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, AlertCircle } from 'lucide-react';
 import {
   useMarkAllNotificationsRead,
@@ -186,6 +186,15 @@ export function NotificationBell() {
                 </button>
               ))
             )}
+          </div>
+          <div className="border-t border-slate-100 px-4 py-2.5 text-center">
+            <Link
+              to="/notifications"
+              onClick={() => setIsOpen(false)}
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:underline"
+            >
+              View all notifications
+            </Link>
           </div>
         </div>
       )}

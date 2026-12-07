@@ -24,14 +24,16 @@ Contract Tracker is a full-stack MERN platform enabling freelancers and clients 
 contract-tracker/
 ├── client/
 │   ├── src/
-│   │   ├── api/               (axios.js, auth.api.js, notifications.api.js)
+│   │   ├── api/               (activity.api.js, auth.api.js, axios.js, contracts.api.js, dashboard.api.js, milestones.api.js, notifications.api.js, submissions.api.js)
 │   │   ├── components/
-│   │   │   ├── common/        (Logo.jsx, StatusBadge.jsx)
+│   │   │   ├── common/        (ActivityFeed.jsx, ConfirmModal.jsx, DeadlineBadge.jsx, Logo.jsx, ProgressBar.jsx, StatCard.jsx, StatusBadge.jsx)
+│   │   │   ├── contracts/     (ContractCard.jsx)
 │   │   │   ├── layout/        (AppLayout.jsx, Navbar.jsx, NotificationBell.jsx, ProtectedRoute.jsx, RoleRoute.jsx)
-│   │   │   └── ui/            (Badge.jsx, Button.jsx, Card.jsx, EmptyState.jsx, Input.jsx, Modal.jsx, PageHeader.jsx, Select.jsx, Spinner.jsx)
+│   │   │   ├── milestones/    (FileDropzone.jsx, MilestoneCard.jsx, MilestoneForm.jsx, MilestoneSummary.jsx, SubmissionForm.jsx, SubmissionList.jsx)
+│   │   │   └── ui/            (Badge.jsx, Button.jsx, Card.jsx, EmptyState.jsx, Input.jsx, Modal.jsx, PageHeader.jsx, Select.jsx, Skeleton.jsx, Spinner.jsx)
 │   │   ├── context/           (AuthContext.jsx)
-│   │   ├── hooks/             (useAuth.js, useNotifications.js)
-│   │   ├── pages/             (Dashboard.jsx, Landing.jsx, Login.jsx, NotFound.jsx, Register.jsx)
+│   │   ├── hooks/             (queryInvalidation.js, useActivity.js, useAuth.js, useContracts.js, useDashboard.js, useMilestones.js, useNotifications.js, useSubmissions.js)
+│   │   ├── pages/             (ContractDetail.jsx, ContractEdit.jsx, ContractNew.jsx, ContractsList.jsx, Dashboard.jsx, Landing.jsx, Login.jsx, NotFound.jsx, Notifications.jsx, Register.jsx)
 │   │   ├── utils/             (constants.js, formatters.js)
 │   │   ├── App.jsx
 │   │   ├── index.css
@@ -131,6 +133,28 @@ npm --prefix client run build
 
 Verify the API server is operational:
 `GET http://localhost:5000/api/health`
+
+---
+
+## Frontend Pages
+
+| Route | Access | Description |
+|---|---|---|
+| `/` | Public | Landing page with product overview and Login / Register actions |
+| `/login`, `/register` | Public (redirects to `/dashboard` when signed in) | Authentication forms with Zod validation and role selection |
+| `/dashboard` | Authenticated | Role-specific metrics (earnings/payables, pending approvals, upcoming deadlines, contract status counts, recent activity) |
+| `/contracts` | Authenticated | Paginated contract list with role-aware status filter chips, debounced title search (400 ms), and URL-synced filters |
+| `/contracts/new` | Freelancer only | Create a draft contract (`title`, `description`, `clientEmail`, `totalAmount`, dates) and redirect to the builder |
+| `/contracts/:id/edit` | Freelancer only (`draft` status) | Two-column contract builder for editing draft details, adding/editing/reordering/deleting milestones, validating paise totals, and sending to the client |
+| `/contracts/:id` | Contract participants | Contract header with progress bar, contract actions (Send/Cancel/Accept/Reject), tabbed Milestones timeline (with expandable deliverable uploads/links & revision rounds), Activity feed, and Details |
+| `/notifications` | Authenticated | Full notification list with All/Unread filter, pagination, click-to-read navigation, Mark all as read, and delete |
+
+### End-to-End User Flow
+
+1. **Draft & Send (Freelancer)**: Register or sign in as a freelancer, create a contract at `/contracts/new`, and add ordered milestones in `/contracts/:id/edit` until the milestone sum matches the contract total (`Remaining: ₹0`), then send it to the client.
+2. **Review & Accept (Client)**: Sign in as the client, open the notification or `/contracts?status=pending`, review the milestones, and accept (or reject with an optional reason).
+3. **Deliver & Revise (Freelancer & Client)**: On the active contract (`/contracts/:id`), the freelancer starts Milestone 1 (`Start work`), uploads files (max 10 MB) or `http`/`https` links, and submits for approval. The client can either request a revision with notes (starting a new revision round while preserving prior round deliverables) or approve and mark the milestone as paid.
+4. **Completion**: Marking the final milestone as paid automatically transitions the contract to `completed`, logs the completion entry in the Activity tab, and notifies both parties.
 
 ---
 

@@ -2,7 +2,10 @@ import api from './axios';
 
 export const notificationsApi = {
   list: async (params = {}) => {
-    const { data } = await api.get('/notifications', { params });
+    const cleanParams = Object.fromEntries(
+      Object.entries(params).filter(([, value]) => value !== '' && value !== undefined && value !== null)
+    );
+    const { data } = await api.get('/notifications', { params: cleanParams });
     return data;
   },
 
@@ -18,6 +21,11 @@ export const notificationsApi = {
 
   markAllAsRead: async () => {
     const { data } = await api.post('/notifications/read-all');
+    return data;
+  },
+
+  remove: async (id) => {
+    const { data } = await api.delete(`/notifications/${id}`);
     return data;
   },
 };

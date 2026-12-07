@@ -3,10 +3,16 @@ import { useAuth } from './hooks/useAuth';
 import Spinner from './components/ui/Spinner';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import RoleRoute from './components/layout/RoleRoute';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import ContractsList from './pages/ContractsList';
+import ContractNew from './pages/ContractNew';
+import ContractEdit from './pages/ContractEdit';
+import ContractDetail from './pages/ContractDetail';
+import Notifications from './pages/Notifications';
 import NotFound from './pages/NotFound';
 
 function PublicOnlyRoute() {
@@ -43,14 +49,16 @@ export function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/contracts" element={<ContractsList />} />
 
-          {/*
-            Phase 8 routes (Contracts, Contract creation with RoleRoute, Contract detail, Notifications):
-            - /contracts
-            - /contracts/new (wrapped in <RoleRoute allowedRoles={['freelancer']} />)
-            - /contracts/:id
-            - /notifications
-          */}
+          {/* Freelancer-only contract creation & draft builder */}
+          <Route element={<RoleRoute allowedRoles={['freelancer']} />}>
+            <Route path="/contracts/new" element={<ContractNew />} />
+            <Route path="/contracts/:id/edit" element={<ContractEdit />} />
+          </Route>
+
+          <Route path="/contracts/:id" element={<ContractDetail />} />
+          <Route path="/notifications" element={<Notifications />} />
         </Route>
       </Route>
 
