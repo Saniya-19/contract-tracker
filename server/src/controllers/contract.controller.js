@@ -5,6 +5,7 @@ import { Milestone } from '../models/Milestone.js';
 import { Submission } from '../models/Submission.js';
 import { User } from '../models/User.js';
 import { assertTransition } from '../utils/contractStateMachine.js';
+import { sumPaise, toPaise } from '../utils/money.js';
 import ACTION from '../utils/activityActions.js';
 import { recordEvent } from '../services/eventService.js';
 
@@ -185,11 +186,8 @@ export const updateContract = asyncHandler(async (req, res) => {
   // If totalAmount is being updated, verify it is not less than existing milestones sum
   if (req.body.totalAmount !== undefined) {
     const milestones = await Milestone.find({ contract: req.contract._id });
-    const currentMilestonePaise = milestones.reduce(
-      (sum, m) => sum + Math.round(m.amount * 100),
-      0
-    );
-    const newTotalPaise = Math.round(req.body.totalAmount * 100);
+    const currentMilestonePaise = sumPaise(milestones.map((m) => m.amount));
+    const newTotalPaise = toPaise(req.body.totalAmount);
 
     if (newTotalPaise < currentMilestonePaise) {
       const milestoneSumFormatted = (currentMilestonePaise / 100).toFixed(2);
@@ -266,11 +264,8 @@ export const sendContract = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Contract must have at least one milestone before sending to client');
   }
 
-  const milestoneTotalPaise = milestones.reduce(
-    (sum, m) => sum + Math.round(m.amount * 100),
-    0
-  );
-  const contractTotalPaise = Math.round(req.contract.totalAmount * 100);
+  const milestoneTotalPaise = sumPaise(milestones.map((m) => m.amount));
+  const contractTotalPaise = toPaise(req.contract.totalAmount);
 
   if (milestoneTotalPaise !== contractTotalPaise) {
     const milestoneSumFormatted = (milestoneTotalPaise / 100).toFixed(2);

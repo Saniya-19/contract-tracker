@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { env } from '../config/env.js';
 import {
   register,
   login,
@@ -20,6 +21,7 @@ const loginLimiter = rateLimit({
   limit: 10,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skip: () => env.NODE_ENV === 'test',
   message: {
     success: false,
     message: 'Too many login attempts from this IP, please try again after 15 minutes.',

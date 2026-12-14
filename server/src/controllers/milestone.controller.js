@@ -4,6 +4,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { Milestone } from '../models/Milestone.js';
 import { Submission } from '../models/Submission.js';
 import { assertMilestoneTransition } from '../utils/milestoneStateMachine.js';
+import { sumPaise, toPaise } from '../utils/money.js';
 import { checkAndCompleteContract } from '../services/contractCompletion.js';
 import ACTION from '../utils/activityActions.js';
 import { recordEvent } from '../services/eventService.js';
@@ -28,11 +29,6 @@ export const getParticipantRole = (contract, user) => {
 };
 
 /**
- * Helper to convert monetary amount into integer paise to prevent floating-point inaccuracies
- */
-const toPaise = (num) => Math.round(num * 100);
-
-/**
  * Create a new milestone (Freelancer only, contract must be 'draft')
  * order = last + 1
  */
@@ -46,10 +42,7 @@ export const createMilestone = asyncHandler(async (req, res) => {
   }
 
   const existingMilestones = await Milestone.find({ contract: req.contract._id });
-  const currentTotalPaise = existingMilestones.reduce(
-    (sum, m) => sum + toPaise(m.amount),
-    0
-  );
+  const currentTotalPaise = sumPaise(existingMilestones.map((m) => m.amount));
   const contractTotalPaise = toPaise(req.contract.totalAmount);
   const newAmountPaise = toPaise(req.body.amount);
 
@@ -203,10 +196,7 @@ export const updateMilestone = asyncHandler(async (req, res) => {
       contract: req.contract._id,
       _id: { $ne: req.milestone._id },
     });
-    const otherMilestonesPaise = existingMilestones.reduce(
-      (sum, m) => sum + toPaise(m.amount),
-      0
-    );
+    const otherMilestonesPaise = sumPaise(existingMilestones.map((m) => m.amount));
     const contractTotalPaise = toPaise(req.contract.totalAmount);
     const newAmountPaise = toPaise(req.body.amount);
 

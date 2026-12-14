@@ -13,6 +13,13 @@ npm-debug.log*
 
 # Build output
 dist/
+build/
+
+# Test coverage
+coverage/
+
+# Local uploads
+uploads/
 
 # OS metadata
 .DS_Store
